@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin – Chikha Loyalty</title>
+<style>
+  :root{ --brand:#b22222; --bg:#faf7f3; --card:#fff; --text:#222 }
+  *{ box-sizing:border-box }
+  body{ margin:0; font-family:system-ui, -apple-system, Segoe UI, Roboto, Arial; background:var(--bg); color:var(--text) }
+  header{ display:flex; justify-content:space-between; align-items:center; padding:14px 18px; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.06) }
+  .brand{ font-weight:800; color:var(--brand) }
+  button{ border:none; background:var(--brand); color:#fff; padding:10px 14px; border-radius:10px; font-weight:700; cursor:pointer }
+  main{ max-width:1100px; margin: 20px auto; padding: 0 16px; display:grid; gap:18px }
+  .grid{ display:grid; grid-template-columns: repeat(3, 1fr); gap:12px }
+  .card{ background:var(--card); border-radius:12px; box-shadow:0 6px 18px rgba(0,0,0,.06); padding:16px }
+  .stat{ font-size:28px; font-weight:800; color:var(--brand) }
+  table{ width:100%; border-collapse:collapse; font-size:14px }
+  th, td{ border-bottom:1px solid #eee; padding:8px 6px; text-align:left }
+  th{ background:#fafafa }
+  .pill{ display:inline-block; padding:4px 8px; border-radius:999px; background:#f0f0f0 }
+  .controls{ display:flex; gap:10px; align-items:center }
+  @media(max-width:900px){ .grid{ grid-template-columns:1fr } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Chikha Loyalty – Admin</div>
+  <div class="controls">
+    <a href="/api/export.csv"><button>Export CSV</button></a>
+    <button id="logout">Logout</button>
+  </div>
+</header>
+
+<main>
+  <section class="grid">
+    <div class="card">
+      <div>Total Spins</div>
+      <div id="totalSpins" class="stat">–</div>
+    </div>
+    <div class="card">
+      <div>Total Participants</div>
+      <div id="totalParticipants" class="stat">–</div>
+    </div>
+    <div class="card">
+      <div>Spins Today</div>
+      <div id="todaySpins" class="stat">–</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3 style="margin:0 0 10px">Prize Distribution</h3>
+    <div id="dist"></div>
+  </section>
+
+  <section class="card">
+    <h3 style="margin:0 0 10px">Recent Spins (latest 500)</h3>
+    <div style="overflow:auto">
+      <table id="spinsTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Date</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Prize</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+async function guard(){
+  const res = await fetch('/admin/me');
+  if (!res.ok) { location.href = '/admin-login.html'; return; }
+}
+guard();
+
+document.getElementById('logout').addEventListener('click', async ()=>{
+  await fetch('/admin/logout', { method:'POST' });
+  location.href = '/admin-login.html';
+});
+
+async function loadStats(){
+  const res = await fetch('/api/stats');
+  if (!res.ok) return;
+  const s = await res.json();
+  document.getElementById('totalSpins').textContent = s.totalSpins;
+  document.getElementById('totalParticipants').textContent = s.totalParticipants;
+  document.getElementById('todaySpins').textContent = s.todaySpins;
+
+  const dist = s.prizeDistribution || {};
+  const distEl = document.getElementById('dist');
+  distEl.innerHTML = '';
+  const ul = document.createElement('ul');
+  for (const [k,v] of Object.entries(dist)){
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="pill">'+k+'</span> — '+v;
+    ul.appendChild(li);
+  }
+  distEl.appendChild(ul);
+}
+
+async function loadSpins(){
+  const res = await fetch('/api/spins');
+  if (!res.ok) return;
+  const rows = await res.json();
+  const tbody = document.querySelector('#spinsTable tbody');
+  tbody.innerHTML = '';
+  for (const r of rows){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.id}</td>
+      <td>${new Date(r.created_at).toLocaleString()}</td>
+      <td>${r.name || ''}</td>
+      <td>${r.email}</td>
+      <td>${r.phone || ''}</td>
+      <td>${r.prize}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+loadStats();
+loadSpins();
+</script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Chikha Pizza & Coffee – Spin & Win</title>
+<style>
+  :root{
+    --brand:#b22222;
+    --accent:#228b22;
+    --bg:#faf7f3;
+    --card:#ffffff;
+    --text:#2b2b2b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    display:flex;
+    min-height:100vh;
+    flex-direction:column;
+  }
+  header{
+    padding:16px 20px;
+    background:#fff;
+    box-shadow:0 2px 8px rgba(0,0,0,.06);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .brand{font-weight:800;color:var(--brand);letter-spacing:.5px}
+  .ig a{color:var(--brand);text-decoration:none}
+  main{display:grid; gap:22px; padding:20px; max-width:1100px; width:100%; margin:0 auto}
+  .grid{display:grid; grid-template-columns: 1.1fr .9fr; gap:22px}
+  @media(max-width:900px){ .grid{ grid-template-columns:1fr } }
+  .card{
+    background:var(--card);
+    border-radius:14px;
+    box-shadow:0 8px 24px rgba(0,0,0,.08);
+    padding:18px;
+  }
+  h1{margin:6px 0 12px; font-size:28px; color:var(--brand)}
+  .sub{color:#666; margin-bottom:14px}
+  .form label{display:block; font-weight:600; margin:10px 0 6px}
+  .form input[type="text"],
+  .form input[type="email"],
+  .form input[type="tel"]{
+    width:100%; padding:10px 12px; border:1px solid #ddd; border-radius:8px; outline:none;
+  }
+  .form .row{display:flex; gap:12px}
+  .form .row > div{ flex:1 }
+  .form .check{ display:flex; gap:8px; align-items:center; margin-top:10px; }
+  .btn{ background:var(--brand); border:none; color:#fff; padding:12px 16px; border-radius:10px; font-weight:700; cursor:pointer }
+  .btn[disabled]{ background:#c9c9c9; cursor:not-allowed }
+  .center{ display:flex; align-items:center; justify-content:center }
+  .wheel-wrap{ position:relative; display:inline-block }
+  canvas{ border-radius:50%; box-shadow:0 10px 30px rgba(0,0,0,.15) }
+  .pointer{
+    position:absolute; top:-10px; left:50%; transform:translateX(-50%);
+    width:0; height:0; border-left:12px solid transparent; border-right:12px solid transparent;
+    border-bottom:24px solid var(--accent);
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.2));
+  }
+  #result{ font-size:20px; font-weight:800; color:var(--brand); margin-top:12px; text-align:center }
+  .muted{ color:#777; font-size:13px }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Chikha Pizza & Coffee</div>
+  <div class="ig">Follow us: <a href="https://www.instagram.com/chikha.pizza.and.coffee" target="_blank">@chikha.pizza.and.coffee</a></div>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="card">
+      <h1>Spin & Win</h1>
+      <p class="sub">Follow on Instagram & fill your info to unlock one spin per day.</p>
+
+      <div class="center">
+        <div class="wheel-wrap">
+          <div class="pointer"></div>
+          <canvas id="wheel" width="330" height="330"></canvas>
+        </div>
+      </div>
+
+      <div class="center" style="gap:12px; margin-top:14px;">
+        <button id="spinBtn" class="btn" disabled>SPIN 🎡</button>
+      </div>
+      <div id="result"></div>
+      <p class="muted center">Prizes on wheel: NOTHING · 10% OFF · 5 DINARS OFF · 20% OFF · FREE TUNA PIZZA (visible but not winnable)</p>
+    </section>
+
+    <aside class="card">
+      <h2 style="margin:0 0 10px">Unlock your spin</h2>
+      <form id="gateForm" class="form" autocomplete="on">
+        <label for="name">Name</label>
+        <input id="name" type="text" required placeholder="Your full name"/>
+
+        <div class="row">
+          <div>
+            <label for="email">Email</label>
+            <input id="email" type="email" required placeholder="you@example.com"/>
+          </div>
+          <div>
+            <label for="phone">Phone</label>
+            <input id="phone" type="tel" required placeholder="+216 ..."/>
+          </div>
+        </div>
+
+        <div class="check">
+          <input id="follow" type="checkbox"/>
+          <label for="follow">I confirm I follow @chikha.pizza.and.coffee on Instagram</label>
+        </div>
+
+        <button type="submit" class="btn" id="unlock">Unlock Spin</button>
+        <p class="muted">By continuing you agree your name, email & phone will be stored for prize tracking and fraud prevention. One spin per day, per email.</p>
+      </form>
+    </aside>
+  </div>
+</main>
+
+<script>
+  // --- Wheel rendering ---
+  const prizes = [
+    { label: "NOTHING", color: "#fde2e2" },
+    { label: "10% OFF", color: "#fff0b3" },
+    { label: "5 DINARS OFF", color: "#d7ffd9" },
+    { label: "20% OFF", color: "#d7e7ff" },
+    { label: "FREE TUNA PIZZA", color: "#eedbff" }
+  ];
+
+  const canvas = document.getElementById('wheel');
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width;
+  const radius = size/2;
+  const arc = (2*Math.PI) / prizes.length;
+  let rotation = 0;
+  let spinning = false;
+
+  function drawWheel(rot=0){
+    ctx.clearRect(0,0,size,size);
+    ctx.save();
+    ctx.translate(radius, radius);
+    ctx.rotate(rot);
+    for(let i=0;i<prizes.length;i++){
+      const angle = i*arc;
+      // slice
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.arc(0,0,radius, angle, angle+arc);
+      ctx.closePath();
+      ctx.fillStyle = prizes[i].color;
+      ctx.fill();
+      // text
+      ctx.save();
+      ctx.rotate(angle + arc/2);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#1a1a1a';
+      ctx.font = '600 14px system-ui, -apple-system, Segoe UI, Roboto, Arial';
+      ctx.fillText(prizes[i].label, radius - 12, 5);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  drawWheel(rotation);
+
+  // --- Form gate & spin ---
+  const gateForm = document.getElementById('gateForm');
+  const spinBtn = document.getElementById('spinBtn');
+  const resultBox = document.getElementById('result');
+
+  // Client-side helper to prevent obvious repeats (server also enforces)
+  function alreadySpunToday(email){
+    const key = 'lastSpin:'+email.toLowerCase();
+    const v = localStorage.getItem(key);
+    const today = new Date().toDateString();
+    return v === today;
+  }
+  function markSpunToday(email){
+    localStorage.setItem('lastSpin:'+email.toLowerCase(), new Date().toDateString());
+  }
+
+  let formData = null;
+
+  gateForm.addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const follow = document.getElementById('follow').checked;
+    if(!name || !email || !phone || !follow){
+      alert('Please fill all fields and confirm Instagram follow.');
+      return;
+    }
+    if (alreadySpunToday(email)) {
+      alert('You can only spin once per day. Come back tomorrow!');
+      return;
+    }
+    formData = { name, email, phone, followConfirmed: follow };
+    spinBtn.disabled = false;
+    alert('✅ Spin unlocked! Tap the green arrow to spin.');
+  });
+
+  spinBtn.addEventListener('click', async ()=>{
+    if (spinning) return;
+    if (!formData) { alert('Please unlock spin first.'); return; }
+
+    // Call server to enforce once-per-day & compute prize server-side
+    const res = await fetch('/api/spin', {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json' },
+      body: JSON.stringify(formData)
+    });
+    const data = await res.json();
+    if (!res.ok) { alert(data.error || 'Something went wrong'); return; }
+
+    // Animate wheel to land on the server-selected prize index
+    const index = data.index; // 0..4
+    const sliceDeg = 360 / prizes.length;
+    const targetFromTop = index * sliceDeg + sliceDeg/2; // middle of slice in degrees
+    // current pointer is at 90deg (top). We want wheel rotation so that the chosen slice center aligns to 90deg.
+    const currentDeg = (rotation * 180 / Math.PI) % 360;
+    const extraSpins = 6 * 360; // many full rotations for drama
+    let delta = extraSpins + (90 - targetFromTop) - currentDeg;
+    while (delta < extraSpins) delta += 360; // ensure positive large spin
+
+    const start = performance.now();
+    const duration = 4500; // ms
+    const startRot = rotation;
+    const endRot = startRot + (delta * Math.PI/180);
+
+    spinning = true;
+    function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+
+    function animate(ts){
+      const p = Math.min(1, (ts - start) / duration);
+      const eased = easeOutCubic(p);
+      rotation = startRot + (endRot - startRot) * eased;
+      drawWheel(rotation);
+      if (p < 1) requestAnimationFrame(animate);
+      else {
+        spinning = false;
+        resultBox.textContent = 'You won: ' + data.prize;
+        markSpunToday(formData.email);
+        spinBtn.disabled = true;
+      }
+    }
+    requestAnimationFrame(animate);
+  });
+</script>
+</body>
+</html>
